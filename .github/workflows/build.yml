@@ -1,8 +1,6 @@
 name: NxNative - Generic IPA Builder
 
 on:
-  schedule:
-    - cron: '0 13 1 12 *' # 5:00 AM PST on December 1; remove after the test to prevent yearly repeats.
   workflow_dispatch:
     inputs:
       device:
