@@ -81,16 +81,16 @@ jobs:
       PYTHONPATH: ""
       PYTHONHOME: ""
       PYTHONUNBUFFERED: "1"
-      BUILD_DEVICE: ${{ env.BUILD_DEVICE || 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)' }}
-      BUILD_MODE: ${{ env.BUILD_MODE || 'Build IPA (Default)' }}
-      BUILD_ROMFS_MODE: ${{ env.BUILD_ROMFS_MODE || 'separate (IPA without bundled RomFS; size varies)' }}
-      BUILD_SHADER_CACHE: ${{ env.BUILD_SHADER_CACHE || 'false' }}
-      BUILD_GAME_URL: ${{ env.BUILD_GAME_URL || '' }}
-      BUILD_UPDATE_URL: ${{ env.BUILD_UPDATE_URL || '' }}
-      BUILD_DLC_URL: ${{ env.BUILD_DLC_URL || '' }}
-      BUILD_LANGUAGE: ${{ env.BUILD_LANGUAGE || '' }}
-      BUILD_SHOW_FPS: ${{ env.BUILD_SHOW_FPS || 'false' }}
-      BUILD_PROFILE_ID: ${{ env.BUILD_PROFILE_ID || '' }}
+      BUILD_DEVICE: ${{ inputs.device || 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)' }}
+      BUILD_MODE: ${{ inputs.build_mode || 'Build IPA (Default)' }}
+      BUILD_ROMFS_MODE: ${{ inputs.romfs_mode || 'separate (IPA without bundled RomFS; size varies)' }}
+      BUILD_SHADER_CACHE: ${{ inputs.shader_cache || 'false' }}
+      BUILD_GAME_URL: ${{ inputs.game_url || '' }}
+      BUILD_UPDATE_URL: ${{ inputs.update_url || '' }}
+      BUILD_DLC_URL: ${{ inputs.dlc_url || '' }}
+      BUILD_LANGUAGE: ${{ inputs.language || '' }}
+      BUILD_SHOW_FPS: ${{ inputs.show_fps || 'false' }}
+      BUILD_PROFILE_ID: ${{ inputs.profile_id || '' }}
 
     steps:
       - name: Select and verify the reference Xcode toolchain
