@@ -1433,7 +1433,23 @@ jobs:
                       "if (want && mtl_fps_target() == 30) want = 3;",
                       "if (want && mtl_fps_target() == 30) want = 3; else if (want && mtl_fps_target() == 120) want = 2;",
                   )
+                  # Arceus skinning: inspect the transform-feedback vertex pipeline
+                  # for the optional 64-byte slot-14 capture ABI. If present, bind
+                  # it; if absent (the older mobile shader path), retain the old
+                  # absolute-vertex-ID behavior. Pipeline reflection is the
+                  # authority, not the device family or a hard-coded shader guess.
+                  .replace(
+                      "return program == 0x0100F43008C44000ull || program == 0x01008F6008C5E000ull;",
+                      "return program == 0x0100F43008C44000ull || program == 0x01008F6008C5E000ull || program == 0x01001F5010DFA000ull;",
+                  )
+                  .replace(
+                      "if (tf_uses_capture_reflection() && g_blit)",
+                      "if (vs->tf_capture_args && g_blit)",
+                  )
               )
+              if ("program == 0x01001F5010DFA000ull" not in txt
+                      or "if (vs->tf_capture_args && g_blit)" not in txt):
+                  raise SystemExit("Arceus skinning probe: expected legacy transform-feedback code was not patched.")
               if "g_ext_ev_val" not in txt:
                   marker = "static int present_now(const tex_t *t, double period, uint64_t frame, uint64_t ticket, const int crop[4], id<CAMetalDrawable> supplied, double target_ts, double queued_at) {"
                   assert txt.count(marker) == 1, "Legacy present function changed; cannot install event declarations safely"
