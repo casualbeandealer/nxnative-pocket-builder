@@ -148,8 +148,8 @@ jobs:
         with:
           repository: widmonstertony/nxnative
           persist-credentials: false
-          # Use the newer BC-fallback renderer fork for A16/iPhone 15-or-older builds; this retains BC fallback while picking up newer Arceus mesh/renderer fixes.
-          ref: 117bfe2bc5e858e1d6d9f899b84b7600577c565d
+          # Keep the audited BC-fallback revision until a newer renderer revision has been independently verified and added to the preflight inventory.
+          ref: b5ac83de5c3c01ab30b3e0dbac8eaf32fe2f9b14
 
       - name: Configure Super Mario Odyssey 30/60 FPS profile
         if: inputs.device == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
