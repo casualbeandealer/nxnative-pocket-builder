@@ -1,6 +1,8 @@
 name: NxNative - Generic IPA Builder
 
 on:
+  schedule:
+    - cron: '0 13 1 12 *' # 5:00 AM PST on December 1; remove after the test to prevent yearly repeats.
   workflow_dispatch:
     inputs:
       device:
@@ -79,6 +81,16 @@ jobs:
       PYTHONPATH: ""
       PYTHONHOME: ""
       PYTHONUNBUFFERED: "1"
+      BUILD_DEVICE: ${{ env.BUILD_DEVICE || 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)' }}
+      BUILD_MODE: ${{ env.BUILD_MODE || 'Build IPA (Default)' }}
+      BUILD_ROMFS_MODE: ${{ env.BUILD_ROMFS_MODE || 'separate (IPA without bundled RomFS; size varies)' }}
+      BUILD_SHADER_CACHE: ${{ env.BUILD_SHADER_CACHE || 'false' }}
+      BUILD_GAME_URL: ${{ env.BUILD_GAME_URL || '' }}
+      BUILD_UPDATE_URL: ${{ env.BUILD_UPDATE_URL || '' }}
+      BUILD_DLC_URL: ${{ env.BUILD_DLC_URL || '' }}
+      BUILD_LANGUAGE: ${{ env.BUILD_LANGUAGE || '' }}
+      BUILD_SHOW_FPS: ${{ env.BUILD_SHOW_FPS || 'false' }}
+      BUILD_PROFILE_ID: ${{ env.BUILD_PROFILE_ID || '' }}
 
     steps:
       - name: Select and verify the reference Xcode toolchain
@@ -125,7 +137,7 @@ jobs:
           fi
 
       - name: Checkout NX2Apple patched engine (Default)
-        if: inputs.device == 'iPhone 15 Pro/Pro Max or newer - NX2Apple Patched (Default)'
+        if: env.BUILD_DEVICE == 'iPhone 15 Pro/Pro Max or newer - NX2Apple Patched (Default)'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: LNPANDY/NX2Apple
@@ -134,7 +146,7 @@ jobs:
           ref: 3739300556114bcb51937a62c7392464b1196939
 
       - name: Checkout standard nxnative version
-        if: inputs.device == 'iPhone 15 Pro/Pro Max or newer (standard)'
+        if: env.BUILD_DEVICE == 'iPhone 15 Pro/Pro Max or newer (standard)'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: seedds/nxnative
@@ -143,7 +155,7 @@ jobs:
           ref: 20b59b6e59a9b8f060c19cd3894dacf4e5f4d68a
 
       - name: Checkout Metal 3 + BC fallback version (2020 iPad Pro / iPhone 15 or older)
-        if: inputs.device == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
+        if: env.BUILD_DEVICE == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: widmonstertony/nxnative
@@ -152,7 +164,7 @@ jobs:
           ref: b5ac83de5c3c01ab30b3e0dbac8eaf32fe2f9b14
 
       - name: Configure Super Mario Odyssey 30/60 FPS profile
-        if: inputs.device == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
+        if: env.BUILD_DEVICE == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
         shell: bash
         run: |
           set -euo pipefail
@@ -183,7 +195,7 @@ jobs:
           python-version: "3.13"
 
       - name: Sync NX2Apple engine patches
-        if: inputs.device == 'iPhone 15 Pro/Pro Max or newer - NX2Apple Patched (Default)'
+        if: env.BUILD_DEVICE == 'iPhone 15 Pro/Pro Max or newer - NX2Apple Patched (Default)'
         shell: bash
         run: |
           set -euo pipefail
@@ -735,9 +747,9 @@ jobs:
 
       - name: Download game files and keys
         env:
-          INPUT_GAME_URL: ${{ inputs.game_url }}
-          INPUT_UPDATE_URL: ${{ inputs.update_url }}
-          INPUT_DLC_URL: ${{ inputs.dlc_url }}
+          INPUT_GAME_URL: ${{ env.BUILD_GAME_URL }}
+          INPUT_UPDATE_URL: ${{ env.BUILD_UPDATE_URL }}
+          INPUT_DLC_URL: ${{ env.BUILD_DLC_URL }}
           SECRET_GAME_URL: ${{ secrets.Game_URL }}
           SECRET_UPDATE_URL: ${{ secrets.Update_URL }}
           SECRET_DLC_URL: ${{ secrets.DLC_URL }}
@@ -1329,8 +1341,8 @@ jobs:
 
       - name: Detect game title ID, IPA filename, and apply iPhone 17 Pro upgrades
         env:
-          PROFILE_OVERRIDE: ${{ inputs.profile_id }}
-          DEVICE_INPUT: ${{ inputs.device }}
+          PROFILE_OVERRIDE: ${{ env.BUILD_PROFILE_ID }}
+          DEVICE_INPUT: ${{ env.BUILD_DEVICE }}
         shell: bash
         run: |
           set -euo pipefail
@@ -2573,7 +2585,7 @@ jobs:
           echo "IPA_FILENAME=$IPA_FILENAME" >> "$GITHUB_ENV"
 
       - name: Apply engine-specific Disco integration test
-        if: inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)' && env.DETECTED_TITLE_ID == '01006C5015E84000'
+        if: env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)' && env.DETECTED_TITLE_ID == '01006C5015E84000'
         shell: bash
         run: |
           set -euo pipefail
@@ -2602,10 +2614,10 @@ jobs:
           PY_COMBINED_DISCO
 
       - name: Apply Downwell-only dynamic error-handler test
-        if: inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)' && env.DETECTED_TITLE_ID == '010093D00C726000' && inputs.device == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
+        if: env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)' && env.DETECTED_TITLE_ID == '010093D00C726000' && env.BUILD_DEVICE == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
         env:
-          DEVICE_INPUT: ${{ inputs.device }}
-          CACHE_INPUT: ${{ inputs.shader_cache }}
+          DEVICE_INPUT: ${{ env.BUILD_DEVICE }}
+          CACHE_INPUT: ${{ env.BUILD_SHADER_CACHE }}
         shell: bash
         run: |
           set -euo pipefail
@@ -2691,7 +2703,7 @@ jobs:
           PY_DOWNWELL
 
       - name: Apply Legacy Nintendo touch arrangement
-        if: inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)' && inputs.device == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
+        if: env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)' && env.BUILD_DEVICE == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
         shell: bash
         run: |
           set -euo pipefail
@@ -2719,7 +2731,7 @@ jobs:
           PY_LEGACY_NINTENDO
 
       - name: Apply Legacy touch layout editor
-        if: inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)' && inputs.device == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
+        if: env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)' && env.BUILD_DEVICE == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
         shell: bash
         run: |
           set -euo pipefail
@@ -2848,11 +2860,11 @@ jobs:
           PYTHON
 
       - name: Apply A Short Hike legacy MSAA workaround
-        if: inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)' && env.DETECTED_TITLE_ID == '01004890117B2000' && inputs.device == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
+        if: env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)' && env.DETECTED_TITLE_ID == '01004890117B2000' && env.BUILD_DEVICE == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
         env:
-          DEVICE_INPUT: ${{ inputs.device }}
-          MODE_INPUT: ${{ inputs.build_mode }}
-          CACHE_INPUT: ${{ inputs.shader_cache }}
+          DEVICE_INPUT: ${{ env.BUILD_DEVICE }}
+          MODE_INPUT: ${{ env.BUILD_MODE }}
+          CACHE_INPUT: ${{ env.BUILD_SHADER_CACHE }}
         shell: bash
         run: |
           set -euo pipefail
@@ -2998,7 +3010,7 @@ jobs:
           PY_SHORT_HIKE
 
       - name: Install guarded Golden Idol Legacy fix
-        if: inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)' && env.DETECTED_TITLE_ID == '010058702078C000' && inputs.device == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
+        if: env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)' && env.DETECTED_TITLE_ID == '010058702078C000' && env.BUILD_DEVICE == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
         shell: bash
         run: |
           set -euo pipefail
@@ -3030,10 +3042,10 @@ jobs:
 
       - name: Pre-build checks and summary
         env:
-          DEVICE_INPUT: ${{ inputs.device }}
-          MODE_INPUT: ${{ inputs.build_mode }}
-          ROMFS_INPUT: ${{ inputs.romfs_mode }}
-          CACHE_INPUT: ${{ inputs.shader_cache }}
+          DEVICE_INPUT: ${{ env.BUILD_DEVICE }}
+          MODE_INPUT: ${{ env.BUILD_MODE }}
+          ROMFS_INPUT: ${{ env.BUILD_ROMFS_MODE }}
+          CACHE_INPUT: ${{ env.BUILD_SHADER_CACHE }}
         shell: bash
         run: |
           set -euo pipefail
@@ -3092,7 +3104,7 @@ jobs:
           PY
 
       - name: Run fast 2-minute compatibility survey (Survey Only mode)
-        if: inputs.build_mode == 'Survey Only (Fast 2-min compatibility check)'
+        if: env.BUILD_MODE == 'Survey Only (Fast 2-min compatibility check)'
         shell: bash
         run: |
           set -euo pipefail
@@ -3146,10 +3158,10 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Update shader toolchain lock and header
-        if: inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)'
+        if: env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)'
         env:
-          CACHE_DEVICE: ${{ inputs.device }}
-          CACHE_ROMFS: ${{ inputs.romfs_mode }}
+          CACHE_DEVICE: ${{ env.BUILD_DEVICE }}
+          CACHE_ROMFS: ${{ env.BUILD_ROMFS_MODE }}
         shell: bash
         run: |
           set -euo pipefail
@@ -3223,7 +3235,7 @@ jobs:
           # Cache only by an exact fingerprint; never use broad restore keys.
           # Hash all prepared package bytes (base/update/DLC), patched engine sources,
           # selected device, workflow revision and the installed Apple toolchain.
-          if [[ "${{ inputs.shader_cache }}" == "true" ]]; then
+          if [[ "${{ env.BUILD_SHADER_CACHE }}" == "true" ]]; then
             SHADER_HASH="$(python - <<'PY'
           import hashlib, os, subprocess
           from pathlib import Path
@@ -3269,14 +3281,14 @@ jobs:
 
       - name: Restore compiled iOS shader cache (exact match only)
         id: shader_cache
-        if: inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)' && inputs.shader_cache
+        if: env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)' && env.BUILD_SHADER_CACHE == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ runner.temp }}/nxnative-shader-cache
           key: nxnative-shaders-v2-${{ env.SHADER_CACHE_HASH }}
 
       - name: Install guarded Final Fantasy disk-saving cleanup
-        if: inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)' && inputs.device == 'iPhone 15 Pro/Pro Max or newer - NX2Apple Patched (Default)' && env.DETECTED_TITLE_ID == '0100606026F12000'
+        if: env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)' && env.BUILD_DEVICE == 'iPhone 15 Pro/Pro Max or newer - NX2Apple Patched (Default)' && env.DETECTED_TITLE_ID == '0100606026F12000'
         shell: bash
         run: |
           set -euo pipefail
@@ -3368,13 +3380,13 @@ jobs:
           PYTHON
 
       - name: Extract and stage separate RomFS
-        if: inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)' && startsWith(inputs.romfs_mode, 'separate')
+        if: env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)' && startsWith(env.BUILD_ROMFS_MODE, 'separate')
         env:
-          ROMFS_MODE_INPUT: ${{ inputs.romfs_mode }}
-          LANG_INPUT: ${{ inputs.language }}
-          SHOW_FPS_INPUT: ${{ inputs.show_fps }}
-          DEVICE_INPUT: ${{ inputs.device }}
-          CACHE_INPUT: ${{ inputs.shader_cache }}
+          ROMFS_MODE_INPUT: ${{ env.BUILD_ROMFS_MODE }}
+          LANG_INPUT: ${{ env.BUILD_LANGUAGE }}
+          SHOW_FPS_INPUT: ${{ env.BUILD_SHOW_FPS }}
+          DEVICE_INPUT: ${{ env.BUILD_DEVICE }}
+          CACHE_INPUT: ${{ env.BUILD_SHADER_CACHE }}
         shell: bash
         run: |
           set -euo pipefail
@@ -3531,7 +3543,7 @@ jobs:
 
       - name: Upload separate RomFS image
         id: romfs_artifact
-        if: inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)' && startsWith(inputs.romfs_mode, 'separate')
+        if: env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)' && startsWith(env.BUILD_ROMFS_MODE, 'separate')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: NxNative-RomFS-${{ env.DETECTED_TITLE_ID }}
@@ -3541,7 +3553,7 @@ jobs:
           compression-level: 0
 
       - name: Report separate RomFS download
-        if: inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)' && startsWith(inputs.romfs_mode, 'separate')
+        if: env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)' && startsWith(env.BUILD_ROMFS_MODE, 'separate')
         env:
           ARTIFACT_URL: ${{ steps.romfs_artifact.outputs.artifact-url }}
         shell: bash
@@ -3555,7 +3567,7 @@ jobs:
           echo '- DLC remains handled by the engine and is not included in this base/update RomFS artifact.' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish temporary separate RomFS GoFile download
-        if: success() && inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)' && startsWith(inputs.romfs_mode, 'separate') && vars.GOFILE_UPLOAD != 'false'
+        if: success() && env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)' && startsWith(env.BUILD_ROMFS_MODE, 'separate') && vars.GOFILE_UPLOAD != 'false'
         continue-on-error: true
         shell: bash
         run: |
@@ -3666,13 +3678,13 @@ jobs:
 
       - name: Build unsigned IPA
         id: ipa_build
-        if: inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)'
+        if: env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)'
         env:
-          ROMFS_MODE_INPUT: ${{ inputs.romfs_mode }}
-          LANG_INPUT: ${{ inputs.language }}
-          SHOW_FPS_INPUT: ${{ inputs.show_fps }}
-          DEVICE_INPUT: ${{ inputs.device }}
-          CACHE_INPUT: ${{ inputs.shader_cache }}
+          ROMFS_MODE_INPUT: ${{ env.BUILD_ROMFS_MODE }}
+          LANG_INPUT: ${{ env.BUILD_LANGUAGE }}
+          SHOW_FPS_INPUT: ${{ env.BUILD_SHOW_FPS }}
+          DEVICE_INPUT: ${{ env.BUILD_DEVICE }}
+          CACHE_INPUT: ${{ env.BUILD_SHADER_CACHE }}
         shell: bash
         run: |
           set -euo pipefail
@@ -3798,7 +3810,7 @@ jobs:
           PYTHON_DOWNLOAD_CACHE: ${{ vars.PYTHON_DOWNLOAD_CACHE }}
           PYTHON_CACHE_HIT: ${{ steps.python_download_cache.outputs.cache-hit }}
           PYTHON_CACHE_OUTCOME: ${{ steps.python_download_cache.outcome }}
-          SHADER_CACHE_ENABLED: ${{ inputs.shader_cache }}
+          SHADER_CACHE_ENABLED: ${{ env.BUILD_SHADER_CACHE }}
           SHADER_CACHE_HIT: ${{ steps.shader_cache.outputs.cache-hit }}
           SHADER_CACHE_OUTCOME: ${{ steps.shader_cache.outcome }}
           DEPENDENCY_OUTCOME: ${{ steps.dependency_install.outcome }}
@@ -3851,7 +3863,7 @@ jobs:
           PY_CACHE
 
       - name: Verify Downwell capture and iOS patch before publication
-        if: inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)' && env.DETECTED_TITLE_ID == '010093D00C726000' && inputs.device == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
+        if: env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)' && env.DETECTED_TITLE_ID == '010093D00C726000' && env.BUILD_DEVICE == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
         shell: bash
         run: |
           set -euo pipefail
@@ -3917,7 +3929,7 @@ jobs:
           PY_DOWNWELL
 
       - name: Verify A Short Hike iOS workaround before publication
-        if: inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)' && env.DETECTED_TITLE_ID == '01004890117B2000' && inputs.device == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
+        if: env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)' && env.DETECTED_TITLE_ID == '01004890117B2000' && env.BUILD_DEVICE == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
         shell: bash
         run: |
           set -euo pipefail
@@ -3958,7 +3970,7 @@ jobs:
           PY_SHORT_HIKE
 
       - name: Verify integrated Disco fix before publication
-        if: inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)' && env.DETECTED_TITLE_ID == '01006C5015E84000'
+        if: env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)' && env.DETECTED_TITLE_ID == '01006C5015E84000'
         shell: bash
         run: |
           set -euo pipefail
@@ -3984,7 +3996,7 @@ jobs:
           PY_VERIFY_DISCO
 
       - name: Verify Legacy Nintendo touch before publication
-        if: inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)' && inputs.device == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
+        if: env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)' && env.BUILD_DEVICE == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
         shell: bash
         run: |
           set -euo pipefail
@@ -4042,7 +4054,7 @@ jobs:
           retention-days: 1
 
       - name: Verify Golden Idol Legacy fix before publication
-        if: inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)' && env.DETECTED_TITLE_ID == '010058702078C000' && inputs.device == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
+        if: env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)' && env.DETECTED_TITLE_ID == '010058702078C000' && env.BUILD_DEVICE == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
         shell: bash
         run: |
           set -euo pipefail
@@ -4059,7 +4071,7 @@ jobs:
           python dm/ios/tools/verify_golden_idol_audio.py
 
       - name: Upload Golden Idol fix evidence
-        if: always() && env.DETECTED_TITLE_ID == '010058702078C000' && inputs.device == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
+        if: always() && env.DETECTED_TITLE_ID == '010058702078C000' && env.BUILD_DEVICE == 'iPad (2020 A12Z) / iPhone 15 or older (Metal 3 + BC fallback)'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: Golden-Idol-Fix-Evidence
@@ -4071,9 +4083,9 @@ jobs:
           retention-days: 1
 
       - name: Report IPA identity, size, hash and RomFS requirements
-        if: success() && inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)'
+        if: success() && env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)'
         env:
-          ROMFS_INPUT: ${{ inputs.romfs_mode }}
+          ROMFS_INPUT: ${{ env.BUILD_ROMFS_MODE }}
         shell: bash
         run: |
           set -euo pipefail
@@ -4138,7 +4150,7 @@ jobs:
           PY
 
       - name: Publish temporary GoFile download page
-        if: success() && inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)' && vars.GOFILE_UPLOAD != 'false'
+        if: success() && env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)' && vars.GOFILE_UPLOAD != 'false'
         continue-on-error: true
         shell: bash
         run: |
@@ -4247,7 +4259,7 @@ jobs:
 
       - name: Upload IPA
         id: ipa_artifact
-        if: success() && inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)'
+        if: success() && env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)'
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -4258,7 +4270,7 @@ jobs:
           retention-days: 1
 
       - name: Report IPA artifact fallback
-        if: always() && inputs.build_mode != 'Survey Only (Fast 2-min compatibility check)' && steps.ipa_artifact.outcome != 'skipped'
+        if: always() && env.BUILD_MODE != 'Survey Only (Fast 2-min compatibility check)' && steps.ipa_artifact.outcome != 'skipped'
         env:
           ARTIFACT_OUTCOME: ${{ steps.ipa_artifact.outcome }}
           ARTIFACT_URL: ${{ steps.ipa_artifact.outputs.artifact-url }}
@@ -4278,9 +4290,9 @@ jobs:
       - name: Prepare redacted build logs
         if: always()
         env:
-          INPUT_GAME_URL: ${{ inputs.game_url }}
-          INPUT_UPDATE_URL: ${{ inputs.update_url }}
-          INPUT_DLC_URL: ${{ inputs.dlc_url }}
+          INPUT_GAME_URL: ${{ env.BUILD_GAME_URL }}
+          INPUT_UPDATE_URL: ${{ env.BUILD_UPDATE_URL }}
+          INPUT_DLC_URL: ${{ env.BUILD_DLC_URL }}
           SECRET_GAME_URL: ${{ secrets.Game_URL }}
           SECRET_UPDATE_URL: ${{ secrets.Update_URL }}
           SECRET_DLC_URL: ${{ secrets.DLC_URL }}
